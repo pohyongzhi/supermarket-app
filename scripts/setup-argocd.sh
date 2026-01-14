@@ -60,12 +60,6 @@ kubectl create secret docker-registry gitlab-registry \
 
 echo "✓ GitLab registry secret created"
 
-# Create payment secrets
-echo "Creating payment service secrets..."
-STRIPE_SECRET_KEY="${STRIPE_SECRET_KEY:KEY_HERE}"
-STRIPE_PUBLISHABLE_KEY="${STRIPE_PUBLISHABLE_KEY:KEY_HERE}"
-STRIPE_WEBHOOK_SECRET="${STRIPE_WEBHOOK_SECRET:-mock_webhook_secret}"
-
 kubectl create secret generic payment-secrets \
   --from-literal=stripe-secret-key="$STRIPE_SECRET_KEY" \
   --from-literal=stripe-publishable-key="$STRIPE_PUBLISHABLE_KEY" \
