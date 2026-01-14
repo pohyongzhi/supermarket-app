@@ -44,30 +44,6 @@ kubectl patch svc argocd-server -n argocd -p '{"spec": {"type": "ClusterIP"}}'
 # Wait for ArgoCD server to be accessible
 sleep 5
 
-# Hardcoded configuration for GitLab Container Registry
-echo "Creating GitLab registry credentials..."
-GITLAB_REGISTRY="registry.gitlab.com"
-DEPLOY_TOKEN_USERNAME="k8s-deploy-token"
-DEPLOY_TOKEN_PASSWORD="gldt-Pqaj1XcnyxdfbszyM1ZK"
-
-# Create GitLab registry pull secret
-kubectl create secret docker-registry gitlab-registry \
-  --docker-server=$GITLAB_REGISTRY \
-  --docker-username=$DEPLOY_TOKEN_USERNAME \
-  --docker-password=$DEPLOY_TOKEN_PASSWORD \
-  --docker-email=team@example.com \
-  -n development --dry-run=client -o yaml | kubectl apply -f -
-
-echo "✓ GitLab registry secret created"
-
-kubectl create secret generic payment-secrets \
-  --from-literal=stripe-secret-key="$STRIPE_SECRET_KEY" \
-  --from-literal=stripe-publishable-key="$STRIPE_PUBLISHABLE_KEY" \
-  --from-literal=stripe-webhook-secret="$STRIPE_WEBHOOK_SECRET" \
-  -n development --dry-run=client -o yaml | kubectl apply -f -
-
-echo "✓ Payment secrets created"
-
 # Create ArgoCD project and applications
 echo "Creating ArgoCD project and applications..."
 kubectl apply -f argocd/projects/ -R
