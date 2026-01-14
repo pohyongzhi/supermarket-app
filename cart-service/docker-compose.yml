@@ -1,0 +1,20 @@
+version: '3.8'
+services:
+  cart-service:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - MONGO_URL=mongodb://mongo-cart:27017/cart
+    depends_on:
+      - mongo-cart
+
+  mongo-cart:
+    image: "mongo:7"
+    ports:
+      - "27019:27017"
+    volumes:
+      - mongo_cart_data:/data/db
+
+volumes:
+  mongo_cart_data:

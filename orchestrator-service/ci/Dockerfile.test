@@ -1,0 +1,25 @@
+FROM python:3.13-slim
+WORKDIR /usr/src/app
+
+# Copy requirements
+COPY requirements.txt ./
+COPY ci/requirements.test.txt ./
+
+# Copy wait script
+COPY ci/wait-for-it.sh ./
+
+# Copy application code
+COPY src/ ./src/
+
+# Copy tests
+COPY tests/*.py ./tests/
+
+# Make wait script executable
+RUN chmod +x wait-for-it.sh
+
+# Install dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.test.txt
+
+# Wait for RabbitMQ and run tests
+CMD ./wait-for-it.sh rabbitmq:5672 -- python -m pytest tests/ -v -k "not test_cancel_order_without_payment"

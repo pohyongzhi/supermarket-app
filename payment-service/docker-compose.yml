@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  payment-service:
+    build: .
+    container_name: payment-service
+    ports:
+      - "3003:3003"
+    environment:
+      - NODE_ENV=production
+      - PORT=3003
+      - MONGODB_URI=mongodb://mongo:27017/supermarket_payments
+      - RABBITMQ_URL=amqp://admin:password@rabbitmq:5672
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY}
+      - SERVICE_NAME=payment-service
+      - LOG_LEVEL=info
+    depends_on:
+      - mongo
+      - rabbitmq
+    restart: unless-stopped
+    networks:
+      - supermarket-network
+    volumes:
+      - payment-logs:/app/logs
+    env_file:
+      - .env
+
+  mongo:
+    image: mongo:7
+    container_name: payment-mongo
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=supermarket_payments
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+    networks:
+      - supermarket-network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: payment-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=admin
+      - RABBITMQ_DEFAULT_PASS=password
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    restart: unless-stopped
+    networks:
+      - supermarket-network
+
+volumes:
+  mongo-data:
+  rabbitmq-data:
+  payment-logs:
+
+networks:
+  supermarket-network:
+    driver: bridge

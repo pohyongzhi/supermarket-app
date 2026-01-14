@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: inventory-service
+  template:
+    metadata:
+      labels:
+        app: inventory-service
+    spec:
+      imagePullSecrets:
+        - name: gitlab-registry
+      containers:
+      - name: inventory
+        image: registry.gitlab.com/cs302-2025/g2-team8/supermarket/inventory-service:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
+        env:
+        - name: MONGODB_URL
+          value: "mongodb://mongo-inventory-service:27017/inventory_db"
+        - name: MINIO_ENDPOINT
+          value: "http://minio-api:9000"
+        - name: MINIO_ACCESS_KEY
+          value: "minioadmin"
+        - name: MINIO_SECRET_KEY
+          value: "minioadmin123"
+        - name: MINIO_BUCKET
+          value: "inventory-service-images"
+        - name: RABBITMQ_HOST
+          value: "rabbitmq-service"
+        - name: RABBITMQ_USER
+          value: "admin"
+        - name: RABBITMQ_PASS
+          value: "password"
+        - name: EXCHANGE_NAME
+          value: "supermarket_exchange"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-service
+spec:
+  type: ClusterIP
+  selector:
+    app: inventory-service
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+# NodePort service for external access
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-service-external
+spec:
+  type: NodePort
+  selector:
+    app: inventory-service
+  ports:
+    - port: 8000
+      targetPort: 8000
+      nodePort: 30001 

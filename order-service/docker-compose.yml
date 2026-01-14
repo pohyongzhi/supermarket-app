@@ -1,0 +1,23 @@
+services:
+  order-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "8001:8001"
+    depends_on:
+      - mongo-order
+    environment:
+      - MONGODB_URL=mongodb://mongo-order:27017/orders_db
+  mongo-order:
+    image: mongo:7
+    container_name: mongo_order_db
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongo_order_data:/data/db
+
+volumes:
+  mongo_order_data:
+

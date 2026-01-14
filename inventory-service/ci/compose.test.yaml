@@ -1,0 +1,14 @@
+services:
+  ##################################
+  # Pytest on Inventory Service
+  ##################################
+  inventory-test:
+    build:
+      context: ../
+      dockerfile: ci/Dockerfile.test
+    environment:
+      - MONGODB_URL=mongodb://mongo:27017/
+      - MINIO_ENDPOINT=http://minio-api:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin123
+      - MINIO_BUCKET=inventory-service-images

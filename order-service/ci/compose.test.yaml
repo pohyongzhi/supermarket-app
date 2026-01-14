@@ -1,0 +1,26 @@
+services:
+  ####################################
+  # MongoDB Database
+  ####################################
+  mongodb:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_DATABASE: orders
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ##################################
+  # Pytest on Order Service
+  ##################################
+  order-pytest:
+    build:
+      context: ../
+      dockerfile: ci/Dockerfile.test
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      - MONGODB_URL=mongodb://mongodb:27017/orders

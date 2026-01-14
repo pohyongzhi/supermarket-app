@@ -1,0 +1,68 @@
+services:
+  ####################################
+  # MongoDB Database
+  ####################################
+  mongodb:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_DATABASE: supermarket_payments_test
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ####################################
+  # RabbitMQ Message Broker
+  ####################################
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: password
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ####################################
+  # Payment Service
+  ####################################
+  payment-service:
+    build:
+      context: ../
+      dockerfile: Dockerfile
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - NODE_ENV=test
+      - PORT=3003
+      - MONGO_URL=mongodb://mongodb:27017/supermarket_payments_test
+      - RABBITMQ_URL=amqp://admin:password@rabbitmq:5672
+      - STRIPE_SECRET_KEY=sk_test_REPLACED_SECRET_KEY_key_for_testing
+      - STRIPE_PUBLISHABLE_KEY=pk_test_mock_key_for_testing
+      - SERVICE_NAME=payment-service
+      - LOG_LEVEL=error
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3003/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ##################################
+  # Test Runner
+  ##################################
+  payment-test:
+    build:
+      context: ../
+      dockerfile: ci/Dockerfile.test
+    depends_on:
+      payment-service:
+        condition: service_healthy
+    environment:
+      - BASE_URL=http://payment-service:3003
+      - NODE_ENV=test

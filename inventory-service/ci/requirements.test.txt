@@ -1,0 +1,4 @@
+fastapi[standard]==0.118.3
+pytest==8.3.4
+mongomock==4.3.0
+pytest-cov>=5.0.0

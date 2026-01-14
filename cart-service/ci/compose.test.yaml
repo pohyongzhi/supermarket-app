@@ -1,0 +1,61 @@
+services:
+  ####################################
+  # MongoDB Database
+  ####################################
+  mongo:
+    image: mongo:7
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      retries: 20
+
+  ##################################
+  # Mock Inventory Service
+  ##################################
+  inventory-service:
+    image: node:20-alpine
+    working_dir: /tmp
+    command: |
+      sh -c '
+      cat > server.js << "EOF"
+      const http = require("http");
+      const server = http.createServer((req, res) => {
+        if (req.url.startsWith("/items/")) {
+          const itemId = req.url.split("/")[2];
+          res.writeHead(200, {"Content-Type": "application/json"});
+          res.end(JSON.stringify({
+            itemId: itemId,
+            itemName: "Test Item",
+            price: 10.99,
+            quantity: 100,
+            reserve: 0
+          }));
+        } else {
+          res.writeHead(404);
+          res.end();
+        }
+      });
+      server.listen(8000, () => console.log("Mock inventory running"));
+      EOF
+      node server.js
+      '
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8000/items/test"]
+      interval: 5s
+      retries: 20
+
+  ##################################
+  # Jest Tests on Cart Service
+  ##################################
+  cart-jest:
+    build:
+      context: ../
+      dockerfile: ci/Dockerfile.test
+    depends_on:
+      mongo:
+        condition: service_healthy
+      inventory-service:
+        condition: service_healthy
+    environment:
+      - MONGO_URL=mongodb://mongo:27017/cart_test
+      - INVENTORY_SERVICE_URL=http://inventory-service:8000

@@ -1,0 +1,29 @@
+services:
+  mysql:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: appdb
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./services/account/migrations:/docker-entrypoint-initdb.d/migrations:ro
+      - ./services/account/seeds:/docker-entrypoint-initdb.d/seeds:ro
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -proot"]
+      interval: 5s
+      retries: 20
+
+  account:
+    build: ./account
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+mysqlconnector://root:root@mysql/appdb
+    ports:
+      - "8081:8080"
+
+volumes:
+  mysql-data:

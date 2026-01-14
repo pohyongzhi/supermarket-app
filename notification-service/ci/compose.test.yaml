@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  mongodb-test:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: notifications
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq-test:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: password
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  notification-test:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      SENDGRID_API_KEY: "test_key_dummy"
+      SENDER_EMAIL: "test@example.com"
+      RECIPIENT_EMAIL: "test@example.com"
+      RABBITMQ_HOST: "rabbitmq-test"
+      RABBITMQ_USER: "admin"
+      RABBITMQ_PASS: "password"
+      RABBITMQ_QUEUE: "notification_queue"
+      EXCHANGE_NAME: "supermarket_exchange"
+      MONGODB_URL: "mongodb://mongodb-test:27017/notifications"
+      INVENTORY_SERVICE_URL: "http://inventory-service:8000"
+    depends_on:
+      mongodb-test:
+        condition: service_healthy
+      rabbitmq-test:
+        condition: service_healthy
+
+  test-runner:
+    image: python:3.11-slim
+    depends_on:
+      - notification-test
+    volumes:
+      - ../tests:/tests
+      - ../ci/wait-for-it.sh:/wait-for-it.sh
+    working_dir: /tests
+    command: >
+      sh -c "
+        chmod +x /wait-for-it.sh &&
+        /wait-for-it.sh notification-test:8000 -t 60 -- echo 'Notification service is ready' &&
+        sleep 5 &&
+        pip install pytest requests &&
+        pytest test_integration.py -v --tb=short
+      "
+    environment:
+      NOTIFICATION_SERVICE_URL: "http://notification-test:8000"

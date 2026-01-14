@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend-service
+  template:
+    metadata:
+      labels:
+        app: frontend-service
+    spec:
+      imagePullSecrets:
+        - name: gitlab-registry
+      containers:
+      - name: frontend
+        image: registry.gitlab.com/cs302-2025/g2-team8/supermarket/frontend-service:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3000
+        env:
+        - name: INVENTORY_TARGET
+          value: http://inventory-service:8000
+        - name: CART_TARGET
+          value: http://cart-service:8000
+        - name: ORDER_TARGET
+          value: http://order-service:8001
+        - name: ORCHESTRATOR_TARGET
+          value: http://orchestrator-service:8003
+        - name: NOTIFICATION_TARGET
+          value: http://notification-service:8000
+          name: MINIO_ENDPOINT
+          value: "http://minio-api:9000"
+        - name: MINIO_ACCESS_KEY
+          value: "minioadmin"
+        - name: MINIO_SECRET_KEY
+          value: "minioadmin123"
+        - name: MINIO_BUCKET
+          value: "inventory-service-images"
+        # Ensure client bundle does not fall back to mocks
+        - name: NEXT_PUBLIC_FORCE_MOCKS
+          value: "false"
+        - name: NEXT_PUBLIC_ALLOW_MOCK_FALLBACK
+          value: "false"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+spec:
+  type: NodePort
+  selector:
+    app: frontend-service
+  ports:
+    - port: 3000
+      targetPort: 3000
+      nodePort: 30000
+

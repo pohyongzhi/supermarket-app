@@ -1,0 +1,45 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: supermarket-services
+  namespace: argocd
+spec:
+  generators:
+    - git:
+        repoURL: https://gitlab.com/cs302-2025/g2-team8/supermarket.git
+        revision: main
+        directories:
+          - path: k8s/*
+  template:
+    metadata:
+      name: "{{path.basename}}"
+      labels:
+        app.kubernetes.io/part-of: supermarket
+    spec:
+      project: supermarket
+      source:
+        repoURL: https://gitlab.com/cs302-2025/g2-team8/supermarket.git
+        targetRevision: main
+        path: "k8s/{{path.basename}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: development
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: supermarket-gitlab-repo
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+stringData:
+  type: git
+  url: https://gitlab.com/cs302-2025/g2-team8/supermarket.git
+  username: oauth2
+  password: glpat-hvtsUznZmdZi2fddw2xYT286MQp1OmlpZWUzCw.01.1216rj5ke

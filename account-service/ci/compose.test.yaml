@@ -1,0 +1,30 @@
+services:
+  ####################################
+  # MySQL Database
+  ####################################
+  mysql:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: appdb
+    volumes:
+      # Mount SQL files directly into docker-entrypoint-initdb.d
+      - ../migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+      - ../seeds/001_demo.sql:/docker-entrypoint-initdb.d/002_demo.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -proot"]
+      interval: 5s
+      retries: 20
+
+  ##################################
+  # Pytest on Account Service
+  ##################################
+  account-pytest:
+    build:
+      context: ../
+      dockerfile: ci/Dockerfile.test
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=mysql+mysqlconnector://root:root@mysql/appdb

@@ -1,0 +1,25 @@
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Install bash and curl for wait-for-it script
+RUN apk add --no-cache bash curl
+
+# Copy package files
+COPY package*.json ./
+
+# Install dependencies
+RUN npm ci
+
+# Copy application code (needed for test imports)
+COPY src/ ./src/
+
+# Copy tests
+COPY tests/ ./tests/
+
+# Copy wait script
+COPY ci/wait-for-it.sh ./wait-for-it.sh
+RUN chmod +x wait-for-it.sh
+
+# Wait for service and run mock payment tests
+CMD ["sh", "-c", "./wait-for-it.sh payment-service:3003 -t 60 -- node tests/test-mock-payments.js"]

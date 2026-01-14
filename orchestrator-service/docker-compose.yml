@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  orchestrator-service:
+    build: .
+    ports:
+      - "8003:8003"
+    environment:
+      - CONDUCTOR_URL=http://conductor-server:8080/api
+      - CART_SERVICE_URL=http://cart-service:8000
+      - INVENTORY_SERVICE_URL=http://inventory-service:8002
+      - ORDER_SERVICE_URL=http://order-service:8001
+      - PAYMENT_SERVICE_URL=http://payment-service:3003
+      - NOTIFICATION_SERVICE_URL=http://notification-service:8000
+    depends_on:
+      - conductor-server
+
+  conductor-server:
+    image: orkesio/orkes-conductor-standalone:latest
+    ports:
+      - "5000:5000"
+      - "8080:8080"
+    environment:
+      - CONFIG_PROP=config-local.properties
+

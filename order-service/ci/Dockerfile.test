@@ -1,0 +1,22 @@
+FROM python:3.13-slim
+WORKDIR /usr/src/app
+
+# Copy requirements
+COPY requirements.txt ./
+COPY ci/requirements.test.txt ./
+
+# Install dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.test.txt
+
+# Copy application code
+COPY src/ ./src/
+
+# Copy tests
+COPY tests/ ./tests/
+
+# Set Python path so tests can import src module
+ENV PYTHONPATH=/usr/src/app
+
+# Run tests
+CMD ["pytest", "tests/", "-v", "--tb=short"]
