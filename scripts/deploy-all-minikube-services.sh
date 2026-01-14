@@ -34,9 +34,6 @@ fi
 
 # Create payment secrets if they don't exist
 echo "Setting up payment service secrets..."
-STRIPE_SECRET_KEY="${STRIPE_SECRET_KEY:KEY_HERE}"
-STRIPE_PUBLISHABLE_KEY="${STRIPE_PUBLISHABLE_KEY:KEY_HERE}"
-STRIPE_WEBHOOK_SECRET="${STRIPE_WEBHOOK_SECRET:-mock_webhook_secret}"
 
 if ! kubectl get secret payment-secrets >/dev/null 2>&1; then
     echo "Creating payment-secrets..."
